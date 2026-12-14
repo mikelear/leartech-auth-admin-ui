@@ -13,6 +13,15 @@ spec:
     metadata:
       labels:
         {{- include "leartech-auth-admin-ui.selectorLabels" . | nindent 8 }}
+      annotations:
+        # THE RUNTIME CONFIG IS MOUNTED WITH `subPath`, WHICH KUBELET NEVER REFRESHES,
+        # so a change to it reaches the pod only when the pod is REPLACED. This
+        # checksum is what makes Helm replace it.
+        #
+        # Measured on leartech-sp-web on customer17, 2026-12-14: the synced ConfigMap
+        # named the cluster's own Hydra and the pod still served another cluster's,
+        # so the browser reported a CORS error on /.well-known/openid-configuration.
+        checksum/config: {{ include (print $.Template.BasePath "/config-configmap.yaml") . | sha256sum }}
     spec:
       containers:
         - name: {{ .Chart.Name }}
